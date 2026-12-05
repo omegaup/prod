@@ -40,7 +40,7 @@ resource "aws_db_instance" "omegaup" {
   instance_class      = "db.t3.large"
   allocated_storage   = 10
   engine              = "mysql"
-  engine_version      = "8.0.35"
+  engine_version      = "8.4.10"
   deletion_protection = true
   enabled_cloudwatch_logs_exports = [
     "slowquery",
@@ -71,7 +71,7 @@ resource "aws_db_instance" "omegaup" {
 resource "aws_db_parameter_group" "omegaup_frontend" {
   name        = "omegaup-frontend"
   description = "The parameter group for the omegaup database"
-  family      = "mysql8.0"
+  family      = "mysql8.4"
 
   parameter {
     apply_method = "immediate"
