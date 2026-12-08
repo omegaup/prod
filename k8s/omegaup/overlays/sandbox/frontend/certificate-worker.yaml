@@ -1,0 +1,74 @@
+# Consumer for the certificates queue (sandbox only). Contract with the
+# frontend (frontend/server/src/Controllers/Certificate.php and
+# stuff/pipelines/client_contest.py in omegaup/omegaup): vhost `/`,
+# exchange `certificates`, queue `contest`, routing key `ContestQueue`.
+# Those are hardcoded on both sides; only host and credentials are configured.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: certificate-worker-deployment
+  labels:
+    app.kubernetes.io/name: certificate-worker
+    app.kubernetes.io/part-of: certificates
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: certificate-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: certificate-worker
+        app.kubernetes.io/part-of: certificates
+        app.kubernetes.io/component: certificate-worker
+    spec:
+      containers:
+      - name: certificate-worker
+        image: omegaup/frontend-sidecar
+        imagePullPolicy: IfNotPresent
+        command: ['python3', '/opt/omegaup/stuff/pipelines/client_contest.py']
+        args:
+        - --log-json
+        - --port=3306
+        - --rabbitmq-host=rabbitmq
+        - --rabbitmq-username=$(RABBITMQ_USER)
+        - --rabbitmq-password=$(RABBITMQ_PASSWORD)
+        env:
+        - name: RABBITMQ_USER
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: rabbitmq.user
+        - name: RABBITMQ_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: rabbitmq.password
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        volumeMounts:
+        - name: omegaup
+          mountPath: /opt/omegaup
+        - name: cronjobs-secret
+          mountPath: /home/ubuntu/.my.cnf
+          subPath: my.cnf
+      initContainers:
+      - name: init-volume
+        image: omegaup/frontend
+        imagePullPolicy: IfNotPresent
+        command: ['rsync', '-az', '/opt/omegaup/', '/mnt/omegaup/']
+        volumeMounts:
+        - name: omegaup
+          mountPath: /mnt/omegaup
+      volumes:
+      - name: omegaup
+        emptyDir: {}
+      - name: cronjobs-secret
+        secret:
+          secretName: cronjobs-secret

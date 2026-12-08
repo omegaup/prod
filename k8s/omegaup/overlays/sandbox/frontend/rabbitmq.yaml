@@ -1,0 +1,86 @@
+# RabbitMQ broker for sandbox only. The frontend resolves the host `rabbitmq`
+# (default in frontend/server/config.default.php, OMEGAUP_RABBITMQ_HOST), so
+# this Service must be named `rabbitmq` and live in the sandbox namespace.
+# Credentials come from rabbitmq-secret (SOPS/KSOPS), and the frontend gets
+# the same ones from OMEGAUP_RABBITMQ_* in its encrypted config.php.
+# Queue state is not persisted (emptyDir): a broker restart drops queued
+# messages and the contest stays in `queued` until regenerated.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq-deployment
+  labels:
+    app.kubernetes.io/name: rabbitmq
+    app.kubernetes.io/part-of: certificates
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rabbitmq
+        app.kubernetes.io/part-of: certificates
+        app.kubernetes.io/component: rabbitmq
+    spec:
+      containers:
+      - name: rabbitmq
+        # 4.4 is in community support until 2027-07-31 (3.13 ended 2024-09-30).
+        image: rabbitmq:4.4.1-alpine
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: RABBITMQ_DEFAULT_USER
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: rabbitmq.user
+        - name: RABBITMQ_DEFAULT_PASS
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: rabbitmq.password
+        ports:
+        - name: amqp
+          containerPort: 5672
+        readinessProbe:
+          tcpSocket:
+            port: amqp
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        livenessProbe:
+          exec:
+            command: ['rabbitmq-diagnostics', '-q', 'ping']
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 256Mi
+        volumeMounts:
+        - name: rabbitmq-data
+          mountPath: /var/lib/rabbitmq
+      volumes:
+      - name: rabbitmq-data
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  labels:
+    app.kubernetes.io/name: rabbitmq
+spec:
+  selector:
+    app.kubernetes.io/name: rabbitmq
+  ports:
+  - name: amqp
+    port: 5672
+    targetPort: amqp
