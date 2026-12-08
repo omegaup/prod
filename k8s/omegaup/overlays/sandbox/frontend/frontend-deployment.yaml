@@ -7,4 +7,4 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/version: 253eca66bab0a0aa007c1e07404c2ff911af86c5
+        app.kubernetes.io/version: 7a79a028fd5dd8e1ab60025c981dedbfc4173ac0
