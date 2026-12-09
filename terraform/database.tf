@@ -71,7 +71,7 @@ resource "aws_db_instance" "omegaup" {
 resource "aws_db_parameter_group" "omegaup_frontend" {
   name        = "omegaup-frontend"
   description = "The parameter group for the omegaup database"
-  family      = "mysql8.4"
+  family      = "mysql8.0"
 
   parameter {
     apply_method = "immediate"
