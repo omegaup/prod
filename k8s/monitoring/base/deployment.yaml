@@ -42,7 +42,14 @@ spec:
         - --collector.filesystem.ignored-mount-points=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/pods/.+)($|/)
         - --collector.netclass.ignored-devices=^(veth.*)$
         name: node-exporter
-        image: prom/node-exporter
+        # Pinned to the digest the 5 running pods have used since 2026-08-10
+        # (the same image as tag v1.12.1, verified against the registry).
+        # Previously "prom/node-exporter" with no tag (latest), which would pull
+        # a different version after any pod restart.
+        image: prom/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+        # With a digest the default would be IfNotPresent; Always is kept
+        # (current behavior) to minimize changes.
+        imagePullPolicy: Always
         ports:
           - containerPort: 9100
             protocol: TCP
@@ -62,6 +69,13 @@ spec:
           mountPropagation: HostToContainer
           name: root
           readOnly: true
+      # Tolerate ONLY the taint of the T2 canary nodes (omegaup.com/canary).
+      # A bare "operator: Exists" without a key is not used (it would tolerate
+      # every taint).
+      tolerations:
+      - key: omegaup.com/canary
+        operator: Exists
+        effect: NoSchedule
       volumes:
       - hostPath:
           path: /sys
