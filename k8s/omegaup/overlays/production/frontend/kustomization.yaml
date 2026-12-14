@@ -276,6 +276,7 @@ configMapGenerator:
             # TODO: Remove once we migrate to jammy.
             # TODO: Remove once we migrate to jammy.
             # TODO: Remove once we migrate to jammy.
+            # TODO: Remove once we migrate to jammy.
 patches:
 - patch: |-
     apiVersion: apps/v1
@@ -468,12 +469,12 @@ patches:
 
 images:
 - name: omegaup/ai-editorial-worker
-  newTag: f238545a5a3835b846b9594ab9a061a88fa103e0
+  newTag: c2e55fbe377f867f267dc21405a8f64ad86a8e0e
 - name: omegaup/frontend
-  newTag: f238545a5a3835b846b9594ab9a061a88fa103e0
+  newTag: c2e55fbe377f867f267dc21405a8f64ad86a8e0e
 - name: omegaup/frontend-sidecar
-  newTag: f238545a5a3835b846b9594ab9a061a88fa103e0
+  newTag: c2e55fbe377f867f267dc21405a8f64ad86a8e0e
 - name: omegaup/nginx
-  newTag: f238545a5a3835b846b9594ab9a061a88fa103e0
+  newTag: c2e55fbe377f867f267dc21405a8f64ad86a8e0e
 - name: omegaup/php
-  newTag: f238545a5a3835b846b9594ab9a061a88fa103e0
+  newTag: c2e55fbe377f867f267dc21405a8f64ad86a8e0e
