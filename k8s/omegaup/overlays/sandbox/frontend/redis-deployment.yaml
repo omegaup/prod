@@ -7,8 +7,20 @@ spec:
     type: Recreate
   template:
     spec:
+      # T2 canary: run the sandbox Redis on the T2-1b node. redis-pvc-v2 is an
+      # EBS volume pinned to us-east-1b, which is the zone of this node. The
+      # AL2023 node group selector is removed (null deletes the key in a
+      # strategic merge patch) so that the pod is not pinned to the T3 group.
       nodeSelector:
-        eks.amazonaws.com/nodegroup: omegaup-eks-nodes-al2023
+        eks.amazonaws.com/nodegroup: null
+        omegaup.com/canary: t2-1b
+      # Tolerate ONLY the taint of the T2 canary nodes (omegaup.com/canary).
+      # A bare "operator: Exists" without a key is not used (it would tolerate
+      # every taint).
+      tolerations:
+      - key: omegaup.com/canary
+        operator: Exists
+        effect: NoSchedule
       containers:
       - name: redis
         image: redis:7.4.2
