@@ -8,3 +8,15 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/version: v1.9.76
+    spec:
+      # T2 canary: run the sandbox broadcaster on the T2-1a node. It is
+      # stateless (no PersistentVolumeClaim), so it is not pinned to a zone.
+      nodeSelector:
+        omegaup.com/canary: t2-1a
+      # Tolerate ONLY the taint of the T2 canary nodes (omegaup.com/canary).
+      # A bare "operator: Exists" without a key is not used (it would tolerate
+      # every taint).
+      tolerations:
+      - key: omegaup.com/canary
+        operator: Exists
+        effect: NoSchedule
