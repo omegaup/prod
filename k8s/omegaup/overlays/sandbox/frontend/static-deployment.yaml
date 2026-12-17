@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: static-deployment
+spec:
+  template:
+    spec:
+      # T2 canary: run the sandbox static server on the T2-1a node. It is
+      # stateless (no volumes), so it is not pinned to a zone.
+      nodeSelector:
+        omegaup.com/canary: t2-1a
+      # Tolerate ONLY the taint of the T2 canary nodes (omegaup.com/canary).
+      # A bare "operator: Exists" without a key is not used (it would tolerate
+      # every taint).
+      tolerations:
+      - key: omegaup.com/canary
+        operator: Exists
+        effect: NoSchedule

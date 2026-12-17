@@ -1571,6 +1571,12 @@ patches:
     name: frontend-deployment
     version: v1
 - path: redis-deployment.yaml
+- path: static-deployment.yaml
+  target:
+    group: apps
+    kind: Deployment
+    name: static-deployment
+    version: v1
 
 images:
 - name: omegaup/ai-editorial-worker
