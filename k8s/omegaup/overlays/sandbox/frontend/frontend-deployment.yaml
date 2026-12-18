@@ -8,3 +8,15 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/version: 9d4702af24a6327a14858d0f582aca08768897f6
+    spec:
+      # T2 canary: run the sandbox frontend on the T2-1b node. It uses
+      # emptyDir only, so it is not pinned to a zone.
+      nodeSelector:
+        omegaup.com/canary: t2-1b
+      # Tolerate ONLY the taint of the T2 canary nodes (omegaup.com/canary).
+      # A bare "operator: Exists" without a key is not used (it would tolerate
+      # every taint).
+      tolerations:
+      - key: omegaup.com/canary
+        operator: Exists
+        effect: NoSchedule
