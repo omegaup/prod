@@ -7,7 +7,7 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/version: c2e55fbe377f867f267dc21405a8f64ad86a8e0e
+        app.kubernetes.io/version: 31a665b7431bac73f870d2ca556e257aeec53951
     spec:
       containers:
         - name: php
