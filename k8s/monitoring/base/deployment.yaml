@@ -69,12 +69,16 @@ spec:
           mountPropagation: HostToContainer
           name: root
           readOnly: true
-      # Tolerate ONLY the taint of the T2 canary nodes (omegaup.com/canary).
+      # Tolerate the T2 canary taint and the exact temporary activation taint.
       # A bare "operator: Exists" without a key is not used (it would tolerate
       # every taint).
       tolerations:
       - key: omegaup.com/canary
         operator: Exists
+        effect: NoSchedule
+      - key: omegaup.com/activation
+        operator: Equal
+        value: pending
         effect: NoSchedule
       volumes:
       - hostPath:
