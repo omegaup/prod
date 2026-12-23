@@ -1,17 +1,17 @@
-# Los ÚNICOS recursos gestionados por el estado de este módulo: managed node
-# groups T2 fijados a una sola subnet por recurso para garantizar su zona
-# (EKS no reparte un grupo multi-subnet de forma determinista por AZ).
+# The ONLY resources managed by this module's state: T2 managed node groups
+# pinned to a single subnet per resource to guarantee their AZ
+# (EKS does not distribute a multi-subnet group deterministically by AZ).
 #
-# T2-1a y T2-1b conservan su configuración canary histórica sin cambios: taint
-# NoSchedule + etiqueta exclusiva por grupo, de modo que solo las cargas canary
-# con toleration y nodeSelector aterricen en ellos.
+# T2-1a and T2-1b retain their historical canary configuration unchanged:
+# NoSchedule taint plus an exclusive label per group, so only canary workloads
+# with a toleration and nodeSelector land on them.
 
 resource "aws_eks_node_group" "t2_1a" {
   cluster_name    = data.aws_eks_cluster.this.name
   node_group_name = "omegaup-eks-nodes-t2-1a"
   node_role_arn   = data.aws_iam_role.nodes.arn
 
-  subnet_ids     = [data.aws_subnet.private_1a.id] # fija us-east-1a
+  subnet_ids     = [data.aws_subnet.private_1a.id] # pins us-east-1a
   instance_types = [var.instance_type]
   ami_type       = var.ami_type
   capacity_type  = var.capacity_type
@@ -31,12 +31,12 @@ resource "aws_eks_node_group" "t2_1a" {
     max_unavailable = 1
   }
 
-  # Etiqueta neutral compartida (sin 'reserved') + etiqueta EXCLUSIVA del grupo.
+  # Shared neutral label (without 'reserved') + the group's EXCLUSIVE label.
   labels = merge(var.common_labels, {
     "omegaup.com/canary" = "t2-1a"
   })
 
-  # Taint de canary: evita que cargas sin toleration caigan aquí.
+  # Canary taint: prevents workloads without a toleration from landing here.
   taint {
     key    = "omegaup.com/canary"
     value  = "true"
@@ -51,7 +51,7 @@ resource "aws_eks_node_group" "t2_1b" {
   node_group_name = "omegaup-eks-nodes-t2-1b"
   node_role_arn   = data.aws_iam_role.nodes.arn
 
-  subnet_ids     = [data.aws_subnet.private_1b.id] # fija us-east-1b
+  subnet_ids     = [data.aws_subnet.private_1b.id] # pins us-east-1b
   instance_types = [var.instance_type]
   ami_type       = var.ami_type
   capacity_type  = var.capacity_type

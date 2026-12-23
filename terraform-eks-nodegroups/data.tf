@@ -1,34 +1,34 @@
-# Data sources: SOLO LECTURA de recursos preexistentes.
-# Ninguno de estos bloques crea, modifica ni destruye nada. Si alguno no
-# resuelve (por un cambio de nombre/ID), 'terraform plan' falla en lectura
-# de forma inofensiva, antes de tocar nada.
+# Data sources: READ-ONLY access to pre-existing resources.
+# None of these blocks creates, modifies, or destroys anything. If one fails
+# to resolve (because of a name/ID change), 'terraform plan' fails while reading
+# harmlessly, before touching anything.
 
-# Cluster EKS existente (para cluster_name y, si se necesita, endpoint/CA).
+# Existing EKS cluster (for cluster_name and, if needed, endpoint/CA).
 data "aws_eks_cluster" "this" {
   name = var.cluster_name
 }
 
-# IAM role de nodos existente, reutilizado por los T2. Confirmado compartido
-# por el node group T3 y el histórico '-reserved'. Se consume solo su ARN;
-# EKS managed crea su propio instance profile apuntando a este role.
+# Existing node IAM role, reused by the T2 groups. Confirmed to be shared by
+# the T3 node group and the historical '-reserved' group. Only its ARN is used;
+# EKS managed creates its own instance profile pointing to this role.
 data "aws_iam_role" "nodes" {
   name = var.node_role_name
 }
 
-# Subnets privadas existentes, referenciadas por ID exacto (no por tag) para
-# evitar deriva. Cada data source valida la AZ esperada mediante una
-# `postcondition` dentro de `lifecycle` (disponible desde Terraform 1.2, por
-# tanto compatible con 1.16.5). Se usa `postcondition` con `self` —no
-# `precondition`— porque el atributo availability_zone solo se conoce DESPUÉS
-# de leer el data source. Si la subnet resuelve a otra AZ, la operación falla
-# con un mensaje claro ANTES de crear ningún node group.
+# Existing private subnets, referenced by exact ID (not by tag) to avoid drift.
+# Each data source validates the expected AZ through a `postcondition` inside
+# `lifecycle` (available since Terraform 1.2 and therefore compatible with
+# 1.16.5). `postcondition` with `self` is used—not `precondition`—because the
+# availability_zone attribute is known only AFTER reading the data source. If
+# a subnet resolves to another AZ, the operation fails with a clear message
+# BEFORE creating any node group.
 data "aws_subnet" "private_1a" {
   id = var.subnet_id_1a
 
   lifecycle {
     postcondition {
       condition     = self.availability_zone == "us-east-1a"
-      error_message = "subnet_id_1a (${var.subnet_id_1a}) debe estar en us-east-1a, pero está en ${self.availability_zone}."
+      error_message = "subnet_id_1a (${var.subnet_id_1a}) must be in us-east-1a, but is in ${self.availability_zone}."
     }
   }
 }
@@ -39,7 +39,7 @@ data "aws_subnet" "private_1b" {
   lifecycle {
     postcondition {
       condition     = self.availability_zone == "us-east-1b"
-      error_message = "subnet_id_1b (${var.subnet_id_1b}) debe estar en us-east-1b, pero está en ${self.availability_zone}."
+      error_message = "subnet_id_1b (${var.subnet_id_1b}) must be in us-east-1b, but is in ${self.availability_zone}."
     }
   }
 }

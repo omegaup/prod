@@ -1,43 +1,43 @@
-# Outputs informativos para verificación posterior al apply (fases autorizadas).
-# No exponen secretos.
+# Informational outputs for post-apply verification (authorized phases).
+# They do not expose secrets.
 
 output "t2_1a_nodegroup_name" {
-  description = "Nombre del node group T2 en us-east-1a."
+  description = "Name of the T2 node group in us-east-1a."
   value       = aws_eks_node_group.t2_1a.node_group_name
 }
 
 output "t2_1b_nodegroup_name" {
-  description = "Nombre del node group T2 en us-east-1b."
+  description = "Name of the T2 node group in us-east-1b."
   value       = aws_eks_node_group.t2_1b.node_group_name
 }
 
 output "t2_1c_nodegroup_name" {
-  description = "Nombre del node group T2-1c en us-east-1b."
+  description = "Name of the T2-1c node group in us-east-1b."
   value       = aws_eks_node_group.t2_1c.node_group_name
 }
 
 output "t2_1a_status" {
-  description = "Estado del node group T2 1a."
+  description = "Status of the T2 1a node group."
   value       = aws_eks_node_group.t2_1a.status
 }
 
 output "t2_1b_status" {
-  description = "Estado del node group T2 1b."
+  description = "Status of the T2 1b node group."
   value       = aws_eks_node_group.t2_1b.status
 }
 
 output "t2_1c_status" {
-  description = "Estado del node group T2 1c."
+  description = "Status of the T2 1c node group."
   value       = aws_eks_node_group.t2_1c.status
 }
 
 output "shared_node_role_arn" {
-  description = "ARN del IAM role de nodos reutilizado (NO eliminar al retirar el T3)."
+  description = "ARN of the reused node IAM role (DO NOT delete when retiring T3)."
   value       = data.aws_iam_role.nodes.arn
 }
 
 output "canary_scheduling_hint" {
-  description = "Recordatorio del selector/toleration que deben usar las cargas canary."
+  description = "Reminder of the selector/toleration that canary workloads must use."
   value = {
     toleration_key    = "omegaup.com/canary"
     toleration_value  = "true"

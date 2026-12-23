@@ -1,32 +1,32 @@
-# Módulo Terraform AISLADO para la migración EKS T3 → T2.
+# ISOLATED Terraform module for the EKS T3 → T2 migration.
 #
-# Este módulo gestiona EXCLUSIVAMENTE los managed node groups T2 declarados
-# aquí. Todo lo demás (cluster, VPC, subnets, IAM role, SGs) se CONSULTA por
-# data sources: este estado NO gestiona ni modifica esos recursos existentes.
+# This module manages EXCLUSIVELY the T2 managed node groups declared
+# here. Everything else (cluster, VPC, subnets, IAM role, SGs) is READ through
+# data sources: this state does NOT manage or modify those existing resources.
 #
-# NO forma parte del directorio terraform/ existente. Tiene su propio estado,
-# su propio backend y su propia versión de provider.
+# It is NOT part of the existing terraform/ directory. It has its own state,
+# backend, and provider version.
 
 terraform {
-  # Terraform local es v1.16.5. Fijamos un mínimo que soporta S3 native locking
-  # (use_lockfile, requiere >= 1.10) sin exigir una versión mayor de la instalada.
+  # Local Terraform is v1.16.5. Set a minimum that supports S3 native locking
+  # (use_lockfile requires >= 1.10) without requiring a newer installed version.
   required_version = ">= 1.10, < 2.0"
 
   required_providers {
     aws = {
       source = "hashicorp/aws"
-      # Versión CONCRETA fijada (no rango de familia) por decisión de diseño:
-      # evita actualizaciones automáticas dentro de 6.x. 6.68.0 es la versión
-      # fijada intencionalmente tras validar el diseño; existen versiones 6.x
-      # posteriores (p. ej. 6.74.0 al 2026-10-12) y el pin solo se sube por
-      # decisión explícita. Compatible con TF 1.16.x.
+      # CONCRETE pinned version (not a family range) by design:
+      # avoids automatic updates within 6.x. 6.68.0 is intentionally pinned
+      # after validating the design; later 6.x versions exist (e.g. 6.74.0 on
+      # 2026-10-12), and the pin is raised only by explicit decision.
+      # Compatible with TF 1.16.x.
       version = "6.68.0"
     }
   }
 
-  # Backend S3 dedicado y aislado. El bucket se crea por fuera (ver README,
-  # sección "Bootstrap del backend") ANTES de 'terraform init'. S3 native
-  # locking (use_lockfile) — sin DynamoDB. Cifrado SSE-S3 (AES256).
+  # Dedicated and isolated S3 backend. The bucket is created externally (see
+  # the "Backend bootstrap" section in README) BEFORE 'terraform init'. S3
+  # native locking (use_lockfile) — no DynamoDB. SSE-S3 encryption (AES256).
   backend "s3" {
     bucket       = "omegaup-tfstate-eks-nodegroups"
     key          = "eks-nodegroups/t2/terraform.tfstate"

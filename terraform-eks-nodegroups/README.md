@@ -1,121 +1,122 @@
 # terraform-eks-nodegroups
 
-Módulo Terraform aislado para la migración EKS T3 → T2. El estado remoto
-actual gestiona dos managed node groups, `aws_eks_node_group.t2_1a` y
-`aws_eks_node_group.t2_1b`. Esta preparación propone un tercero independiente,
-`aws_eks_node_group.t2_1c`, en `us-east-1b`. El módulo solo consulta el cluster,
-el role de nodos y las subnets existentes mediante data sources. No gestiona el
-cluster, la red, el role, el T3 ni workloads de Kubernetes.
+Isolated Terraform module for the EKS T3 → T2 migration. The current remote
+state manages two managed node groups, `aws_eks_node_group.t2_1a` and
+`aws_eks_node_group.t2_1b`. This preparation proposes a third independent group,
+`aws_eks_node_group.t2_1c`, in `us-east-1b`. The module only reads the cluster,
+node role, and existing subnets through data sources. It does not manage the
+cluster, network, role, T3, or Kubernetes workloads.
 
-**Estado de decisión:** listo únicamente para revisión y versionado si el plan
-continúa siendo `1 add, 0 change, 0 destroy`. Un apply sigue en **NO-GO** hasta
-cerrar los prerrequisitos operativos de este documento y obtener autorización
-separada.
+**Decision status:** ready only for review and versioning if the plan remains
+`1 add, 0 change, 0 destroy`. An apply remains **NO-GO** until the operational
+prerequisites in this document are closed and separate authorization is
+obtained.
 
 ## Ownership
 
-- Owner formal: **pendiente / TODO**.
-- Antes de versionar o ejecutar, registrar el equipo o persona responsable de
-  revisar planes, operar el backend, coordinar la activación y el rollback.
-- No se atribuye ownership a quien preparó estos archivos.
+- Formal owner: **pending / TODO**.
+- Before versioning or execution, record the team or person responsible for
+  reviewing plans, operating the backend, coordinating activation, and rollback.
+- Ownership is not attributed to the person who prepared these files.
 
-## Backend y estado
+## Backend and state
 
-El bloque `backend "s3"` de `providers.tf` es la fuente de configuración. Usa un
-backend S3 remoto dedicado, cifrado en reposo y S3 native locking mediante
-`use_lockfile`; no usa DynamoDB. El directorio ya está inicializado contra ese
-backend. Las credenciales deben venir de la cadena estándar de AWS (entorno,
-perfil o role), nunca de archivos versionados ni del bloque backend.
+The `backend "s3"` block in `providers.tf` is the configuration source. It uses
+a dedicated remote S3 backend, encrypted at rest, with S3 native locking through
+`use_lockfile`; it does not use DynamoDB. The directory is already initialized
+against that backend. Credentials must come from the standard AWS credential
+chain (environment, profile, or role), never from versioned files or the backend
+block.
 
-Operación segura:
+Safe operation:
 
-1. Confirmar acceso a la cuenta y región correctas sin imprimir credenciales.
-2. Si hace falta reconstruir la caché local, ejecutar `terraform init
-   -lockfile=readonly` sin `-reconfigure`, `-migrate-state` ni cambios de backend.
-   Si Terraform propone migración o reconfiguración, detenerse.
-3. Mantener habilitados cifrado, versionado del bucket y locking. Antes de un
-   apply autorizado, confirmar que existe recuperación por versiones del objeto
-   de estado. No copiar el estado crudo como "backup" al repositorio.
-4. Respetar locks activos. No usar `force-unlock` de forma rutinaria; primero
-   identificar al operador y confirmar que no existe una operación viva.
-5. Nunca versionar estado local/remoto, variables locales ni credenciales.
+1. Confirm access to the correct account and region without printing credentials.
+2. If the local cache must be rebuilt, run `terraform init
+   -lockfile=readonly` without `-reconfigure`, `-migrate-state`, or backend
+   changes. If Terraform proposes migration or reconfiguration, stop.
+3. Keep encryption, bucket versioning, and locking enabled. Before an authorized
+   apply, confirm that recovery through object versions is available for the
+   state object. Do not copy raw state as a repository "backup".
+4. Respect active locks. Do not routinely use `force-unlock`; first identify the
+   operator and confirm that no live operation exists.
+5. Never version local or remote state, local variables, or credentials.
 
-## Prerrequisitos
+## Prerequisites
 
-- Terraform `>= 1.10, < 2.0` y provider AWS fijado por
+- Terraform `>= 1.10, < 2.0` and the AWS provider pinned by
   `.terraform.lock.hcl`.
-- Acceso AWS de lectura para cluster, node groups, subnets, instancias y estado;
-  permisos de escritura solo durante un apply autorizado.
-- Cluster y node groups existentes sin drift. T2-1a y T2-1b deben permanecer en
-  EKS 1.35 con el release configurado, activos y saludables.
-- La subnet leída por `data.aws_subnet.private_1b` debe pertenecer exactamente a
-  `us-east-1b`; no se hardcodea un subnet ID en T2-1c.
-- El default regional de CPU credits para la familia T2 debe ser `standard` y
-  los T2 vivos deben seguir en `standard`.
-- Owner formal, revisión del diseño de aislamiento, diseño/revisión de la
-  extensión M5 y autorización de apply separados.
+- Read access to AWS for the cluster, node groups, subnets, instances, and
+  state; write permissions only during a separately authorized apply.
+- The existing cluster and node groups must have no drift. T2-1a and T2-1b
+  must remain on EKS 1.35 with the configured release, active and healthy.
+- The subnet read by `data.aws_subnet.private_1b` must belong exactly to
+  `us-east-1b`; no subnet ID is hardcoded in T2-1c.
+- The regional CPU credit default for the T2 family must be `standard`, and the
+  live T2 instances must remain on `standard`.
+- Formal owner, isolation design review, M5 extension design/review, and
+  separate apply authorization.
 
 ### CPU credits
 
-Un EKS managed node group sin launch template no permite declarar
-`credit_specification`. T2-1c hereda el default regional, que en la lectura de
-preparación era `standard`. Terraform **no lo fuerza**. No se añade launch
-template porque crearía un segundo recurso y entraría en conflicto con
-`disk_size` del node group. Si el default deja de ser `standard`, el apply es
-**NO-GO**. Verificar el default inmediatamente antes del apply y verificar en la
-instancia creada que `CpuCredits=standard`.
+An EKS managed node group without a launch template cannot declare
+`credit_specification`. T2-1c inherits the regional default, which was
+`standard` during the preparation read. Terraform **does not enforce it**. A
+launch template is not added because it would create a second resource and
+conflict with the node group's `disk_size`. If the default is no longer
+`standard`, the apply is **NO-GO**. Verify the default immediately before apply
+and verify `CpuCredits=standard` on the created instance.
 
-## T2-1c propuesto
+## Proposed T2-1c
 
-- Recurso independiente, sin migrar T2-1a/T2-1b a `for_each`.
-- Una subnet obtenida del data source de `us-east-1b`.
+- Independent resource, without migrating T2-1a/T2-1b to `for_each`.
+- One subnet obtained from the `us-east-1b` data source.
 - `t2.medium`, `ON_DEMAND`, `AL2023_x86_64_STANDARD`.
-- EKS 1.35 y release igual al configurado en los T2 actuales.
-- Escalado `min/desired/max = 1/1/1`, disco raíz de 50 GiB y
-  `max_unavailable = 1`. El recurso sin launch template solo declara el tamaño;
-  los T2 vivos con el mismo patrón usan `gp3`, que debe confirmarse también en
-  el volumen creado para T2-1c.
-- Labels exactas de worker general: `omegaup.com/pool=workers` y
-  `role=workers`. No incluye `reserved=true`, label canary ni taint canary.
-- Nombre y tags siguen la convención de los T2 existentes.
+- EKS 1.35 and the same release configured for the current T2 groups.
+- Scaling `min/desired/max = 1/1/1`, 50 GiB root disk, and
+  `max_unavailable = 1`. The resource without a launch template declares only
+  the size; live T2 groups using the same pattern use `gp3`, which must also be
+  confirmed on the T2-1c volume.
+- Exact general-worker labels: `omegaup.com/pool=workers` and
+  `role=workers`. It includes no `reserved=true`, canary label, or canary taint.
+- Name and tags follow the existing T2 convention.
 
-## Aislamiento y activación en dos etapas
+## Two-stage isolation and activation
 
-El flujo preparado crea T2-1c con el taint temporal exacto
-`omegaup.com/activation=pending:NoSchedule`. Antes de crear el node group se
-debe versionar, revisar y desplegar primero la toleration declarativa exacta de
-`monitoring/node-exporter`. Tras confirmar el rollout, los siete DaemonSets
-Linux requeridos (`aws-node`, `ebs-csi-node`, `efs-csi-node`,
-`eks-pod-identity-agent`, `kube-proxy`, `fluent-bit` y `node-exporter`) pueden
-ocupar el nodo aislado, mientras los workloads generales no pueden hacerlo.
-Los add-ons gestionados por EKS pueden cambiar sus DaemonSets; repetir esta
-comprobación inmediatamente antes del apply.
+The prepared flow creates T2-1c with the exact temporary taint
+`omegaup.com/activation=pending:NoSchedule`. Before creating the node group, the
+exact declarative toleration for `monitoring/node-exporter` must first be
+versioned, reviewed, and deployed. After confirming the rollout, the seven
+required Linux DaemonSets (`aws-node`, `ebs-csi-node`, `efs-csi-node`,
+`eks-pod-identity-agent`, `kube-proxy`, `fluent-bit`, and `node-exporter`) can
+occupy the isolated node while general workloads cannot. EKS-managed add-ons
+may change their DaemonSets; repeat this check immediately before apply.
 
-Secuencia preparada:
+Prepared sequence:
 
-1. Versionar/revisar/desplegar primero la toleration de `node-exporter` y
-   confirmar rollout saludable de los siete DaemonSets.
-2. Versionar/revisar/aplicar por separado la creación Terraform de T2-1c
-   tainted. Validar nodo `Ready`, salud, `us-east-1b`, raíz `gp3` de 50 GiB y
-   CPU credits `standard`; solo los DaemonSets deben aterrizar.
-3. Desplegar por separado la extensión M5 y validar objetivos **3 T2 / 41**,
-   además de capacidad N-1, pods, requests, memoria, PVC y distribución por AZ.
-4. De forma preferida, preubicar controladores seleccionados mientras el nodo
-   sigue aislado mediante placement y tolerations explícitos en cambios
-   separados. La alternativa requiere aprobación: activar capacidad neutral
-   retirando el taint en un segundo cambio Terraform.
-5. El plan de activación final debe mostrar `0 add, 1 change, 0 destroy` y
-   retirar únicamente el taint. Validar scheduling y salud después; el retiro
-   posterior de T3 35-16 es otra operación independiente.
+1. Version, review, and deploy the `node-exporter` toleration first, then
+   confirm a healthy rollout of all seven DaemonSets.
+2. Separately version, review, and apply the tainted T2-1c Terraform creation.
+   Validate that the node is `Ready`, healthy, in `us-east-1b`, has a 50 GiB
+   `gp3` root volume, and uses `standard` CPU credits; only the DaemonSets
+   should land there.
+3. Separately deploy the M5 extension and validate the **3 T2 / 41** targets,
+   along with N-1 capacity, pods, requests, memory, PVCs, and AZ distribution.
+4. Preferably pre-place selected controllers while the node remains isolated,
+   using explicit placement and tolerations in separate changes. The
+   alternative requires approval: activate neutral capacity by removing the
+   taint in a second Terraform change.
+5. The final activation plan must show `0 add, 1 change, 0 destroy` and remove
+   only the taint. Validate scheduling and health afterward; the later T3
+   35-16 retirement is a separate operation.
 
-Rollback por etapa: revertir el manifiesto de `node-exporter` solo si T2-1c aún
-no depende de él; si la creación falla, mantener el taint y preparar un destroy
-separado y autorizado; revertir M5 coordinadamente si no se alcanza 3/41; retirar
-placement/tolerations de controladores si falla la preubicación; si falla la
-activación, restaurar el taint mediante un plan revisado antes de retirar
-capacidad. Nunca usar `state rm`.
+Rollback by stage: revert the `node-exporter` manifest only if T2-1c does not
+yet depend on it; if creation fails, keep the taint and prepare a separate,
+authorized destroy; coordinate an M5 rollback if 3/41 is not achieved; remove
+controller placement/tolerations if pre-placement fails; if activation fails,
+restore the taint through a reviewed plan before removing capacity. Never use
+`state rm`.
 
-## Workflow seguro
+## Safe workflow
 
 ```bash
 terraform fmt -check -recursive
@@ -123,60 +124,60 @@ terraform validate
 terraform plan -input=false -lock=false -refresh=true -detailed-exitcode -no-color
 ```
 
-No usar `-out` para esta revisión. Capturar y revisar el plan de forma privada.
-El único resultado aceptable es exit code 2 y exactamente:
+Do not use `-out` for this review. Capture and review the plan privately. The
+only acceptable result is exit code 2 and exactly:
 
 - create: `aws_eks_node_group.t2_1c`;
 - `1 add, 0 change, 0 destroy`;
-- ninguna acción sobre T2-1a, T2-1b, providers o backend.
+- no action on T2-1a, T2-1b, providers, or the backend.
 
-Cualquier diferencia, warning material o drift implica detenerse. No usar
-`ignore_changes`, `refresh=false` ni cambios de lifecycle para ocultarla. Un
-apply requiere revisión del plan, preflight operativo y autorización explícita
-separada. Nunca ejecutar `apply` a partir de un plan no revisado.
+Any difference, material warning, or drift means stop. Do not use
+`ignore_changes`, `refresh=false`, or lifecycle changes to hide it. An apply
+requires plan review, operational preflight, and separate explicit
+authorization. Never run apply from an unreviewed plan.
 
-## Versionado e higiene
+## Versioning and hygiene
 
-El directorio estaba excluido por una regla local en `.git/info/exclude`; esa
-única regla se retiró para esta preparación. Los archivos aprobados se añaden
-explícitamente y los artefactos locales permanecen protegidos por este
-`.gitignore`.
+The directory was excluded by a local rule in `.git/info/exclude`; that single
+rule was removed for this preparation. Approved files are added explicitly, and
+local artifacts remain protected by this `.gitignore`.
 
-| Clasificación | Archivos |
+| Classification | Files |
 |---|---|
-| Deben versionarse | fuentes `*.tf`, `README.md`, `.terraform.lock.hcl`, `.gitignore` y ejemplos sanitizados como `terraform.tfvars.example` si fueran necesarios |
-| Nunca versionar | `.terraform/`, `*.tfstate*`, `*.tfplan*`, crash logs, `terraform.tfvars`, `*.auto.tfvars`, overrides y archivos de backend/credenciales con valores locales o sensibles |
+| Must be versioned | `*.tf` sources, `README.md`, `.terraform.lock.hcl`, `.gitignore`, and sanitized examples such as `terraform.tfvars.example` if needed |
+| Never version | `.terraform/`, `*.tfstate*`, `*.tfplan*`, crash logs, `terraform.tfvars`, `*.auto.tfvars`, overrides, and backend/credential files with local or sensitive values |
 
-No se necesita un archivo de variables de ejemplo: la configuración actual ya
-documenta sus inputs y un ejemplo añadiría duplicación.
+No variables example file is needed: the current configuration already
+documents its inputs, and an example would add duplication.
 
-## Recuperación local
+## Local recovery
 
-Si se pierde el directorio local, reconstruirlo desde la fuente versionada,
-restaurar el acceso mediante la cadena estándar de AWS, inicializar sin migrar
-el backend y comparar `terraform state pull`/`terraform plan` en memoria. No
-copiar estado crudo al repositorio ni intentar reconstruir recursos con
-`state rm`, importaciones improvisadas o edición manual del estado. Si fuente y
-estado no corresponden, detenerse y revisar el historial/versionado remoto.
+If the local directory is lost, rebuild it from the versioned source, restore
+access through the standard AWS credential chain, initialize without migrating
+the backend, and compare `terraform state pull`/`terraform plan` in memory. Do
+not copy raw state into the repository or attempt to rebuild resources with
+`state rm`, improvised imports, or manual state editing. If source and state do
+not correspond, stop and review the versioning and remote history.
 
 ## Rollback
 
-**Antes de placement productivo:** mantener el nodo aislado con el mecanismo
-aprobado. Si falla salud, disco, créditos o DaemonSets, no activarlo. La retirada
-del node group solo puede hacerse con un cambio Terraform separado, plan
-revisado y autorización de destroy.
+**Before productive placement:** keep the node isolated through the approved
+mechanism. If health, disk, credits, or DaemonSets fail, do not activate it.
+Removing the node group is allowed only through a separate Terraform change,
+reviewed plan, and destroy authorization.
 
-**Después de placement productivo:** primero mover y verificar workloads y PVC,
-restaurar capacidad N-1, y revertir M5 a sus objetivos anteriores de forma
-coordinada. Después preparar un plan Terraform que destruya únicamente T2-1c.
-Nunca usar `terraform state rm`; dejaría infraestructura huérfana.
+**After productive placement:** first move and verify workloads and PVCs,
+restore N-1 capacity, and coordinate the rollback of M5 to its previous targets.
+Then prepare a Terraform plan that destroys only T2-1c. Never use
+`terraform state rm`; it would leave infrastructure orphaned.
 
-## Dependencias y operaciones separadas
+## Dependencies and separate operations
 
-- Ingress/ACME y DNS son independientes de T2-1c. No combinarlos con este apply.
-- El retiro del candidato T3 35-16 ocurre después de validar T2-1c y la capacidad
-  N-1. No combinar creación y retiro en una sola operación.
-- M5 no se modifica desde este módulo. Su extensión 3T2/41 debe tener diseño,
-  revisión y despliegue propios antes de activar el nodo neutral.
-- No modificar cluster, workloads, monitores ni baselines como efecto lateral de
-  este módulo.
+- Ingress/ACME and DNS are independent of T2-1c. Do not combine them with this
+  apply.
+- Retirement of the T3 35-16 candidate occurs after validating T2-1c and N-1
+  capacity. Do not combine creation and retirement in one operation.
+- M5 is not modified by this module. Its 3T2/41 extension must have its own
+  design, review, and deployment before activating the neutral node.
+- Do not modify the cluster, workloads, monitors, or baselines as a side effect
+  of this module.

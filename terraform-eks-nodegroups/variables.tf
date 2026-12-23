@@ -1,104 +1,105 @@
-# Variables del módulo. Todos los valores por defecto fueron CONFIRMADOS en vivo
-# mediante operaciones de solo lectura (aws eks/ec2/iam describe-*) antes de
-# escribir este módulo. Ver README, sección "Evidencia confirmada".
+# Module variables. All default values were CONFIRMED live through read-only
+# operations (aws eks/ec2/iam describe-*) before this module was written. See
+# the "Confirmed evidence" section in README.
 
 variable "cluster_name" {
-  description = "Nombre del cluster EKS existente (se consulta por data source, no se gestiona)."
+  description = "Name of the existing EKS cluster (read through a data source, not managed)."
   type        = string
   default     = "omegaup-eks-cluster"
 }
 
 variable "node_role_name" {
   description = <<-EOT
-    Nombre del IAM role de nodos EXISTENTE, reutilizado por los T2.
-    Confirmado: lo comparten el node group T3 actual y el histórico '-reserved'.
-    IMPORTANTE: NO eliminar este role (ni sus políticas) al retirar el T3; los
-    T2 dependen de él. Ver README, sección "Dependencias del IAM role".
+    Name of the EXISTING node IAM role, reused by the T2 groups.
+    Confirmed: it is shared by the current T3 node group and the historical
+    '-reserved' group. IMPORTANT: DO NOT delete this role (or its policies)
+    when retiring T3; the T2 groups depend on it. See the "IAM role
+    dependencies" section in README.
   EOT
   type        = string
   default     = "eksctl-omegaup-eks-cluster-nodegr-NodeInstanceRole-1DVAFFLTRG4JW"
 }
 
 variable "subnet_id_1a" {
-  description = "ID exacto de la subnet privada en us-east-1a (fija la AZ del node group t2-1a)."
+  description = "Exact ID of the private subnet in us-east-1a (pins the AZ of node group t2-1a)."
   type        = string
   default     = "subnet-0201c193734a01645" # omegaup-eks-cluster-subnet-private-a, 192.168.32.0/20
 }
 
 variable "subnet_id_1b" {
-  description = "ID exacto de la subnet privada en us-east-1b (fija la AZ del node group t2-1b)."
+  description = "Exact ID of the private subnet in us-east-1b (pins the AZ of node group t2-1b)."
   type        = string
   default     = "subnet-04b2d4d5664c55ecd" # omegaup-eks-cluster-subnet-private-b, 192.168.48.0/20
 }
 
 variable "instance_type" {
-  description = "Tipo de instancia T2 objetivo de la migración."
+  description = "Target T2 instance type for the migration."
   type        = string
   default     = "t2.medium"
 }
 
 variable "ami_type" {
-  description = "AMI type, equivalente al T3 confirmado."
+  description = "AMI type equivalent to the confirmed T3 configuration."
   type        = string
   default     = "AL2023_x86_64_STANDARD"
 }
 
 variable "capacity_type" {
-  description = "Tipo de capacidad, equivalente al T3 confirmado."
+  description = "Capacity type equivalent to the confirmed T3 configuration."
   type        = string
   default     = "ON_DEMAND"
 }
 
 variable "disk_size" {
-  description = "Tamaño de disco por nodo (GiB). Confirmado 35 en el T3."
+  description = "Disk size per node (GiB). Confirmed as 35 on T3."
   type        = number
   default     = 35
 }
 
-# Escalado INDEPENDIENTE por node group / AZ.
+# INDEPENDENT scaling per node group / AZ.
 #
-# Valores iniciales del canary: 1/1/1 en ambos grupos (un nodo por AZ).
-# El escalado a la capacidad de migración definitiva se hace cambiando estas
-# variables (Terraform gestiona desired_size), con plan dirigido y revisado por
-# grupo. Objetivo documentado en docs/eks-t2-migration-plan.md §4.3:
+# Initial canary values: 1/1/1 in both groups (one node per AZ).
+# Scale to final migration capacity by changing these variables (Terraform
+# manages desired_size), using a targeted plan reviewed per group. The objective
+# is documented in docs/eks-t2-migration-plan.md §4.3:
 #   t2-1a → 3 / 3 / 5   ·   t2-1b → 2 / 2 / 4
-# El escalado por AZ es independiente para respetar los PVC zonales (un pod con
-# EBS en 1a necesita capacidad T2 en 1a, y viceversa).
+# Scaling is independent by AZ to respect zonal PVCs (a pod with EBS in 1a
+# needs T2 capacity in 1a, and vice versa).
 
 # --- us-east-1a ---
 variable "t2_1a_min_size" {
-  description = "minSize del node group T2 en us-east-1a. Canary: 1."
+  description = "minSize of the T2 node group in us-east-1a. Canary: 1."
   type        = number
   default     = 1
 }
 
 variable "t2_1a_desired_size" {
-  description = "desiredSize del node group T2 en us-east-1a. Canary: 1. Migración definitiva: 3."
+  description = "desiredSize of the T2 node group in us-east-1a. Canary: 1. Final migration: 3."
   type        = number
   default     = 1
 }
 
 variable "t2_1a_max_size" {
-  description = "maxSize del node group T2 en us-east-1a. Canary: 1. Migración definitiva: 5."
+  description = "maxSize of the T2 node group in us-east-1a. Canary: 1. Final migration: 5."
   type        = number
   default     = 1
 }
 
 # --- us-east-1b ---
 variable "t2_1b_min_size" {
-  description = "minSize del node group T2 en us-east-1b. Canary: 1."
+  description = "minSize of the T2 node group in us-east-1b. Canary: 1."
   type        = number
   default     = 1
 }
 
 variable "t2_1b_desired_size" {
-  description = "desiredSize del node group T2 en us-east-1b. Canary: 1. Migración definitiva: 2."
+  description = "desiredSize of the T2 node group in us-east-1b. Canary: 1. Final migration: 2."
   type        = number
   default     = 1
 }
 
 variable "t2_1b_max_size" {
-  description = "maxSize del node group T2 en us-east-1b. Canary: 1. Migración definitiva: 4."
+  description = "maxSize of the T2 node group in us-east-1b. Canary: 1. Final migration: 4."
   type        = number
   default     = 1
 }
@@ -158,9 +159,9 @@ variable "t2_1b_release_version" {
 
 variable "common_labels" {
   description = <<-EOT
-    Etiqueta neutral compartida con el T3 para permitir scheduling en cualquiera
-    de los dos node groups durante la transición. NO se replica 'reserved=true'
-    (decisión de diseño: la investigación no encontró consumidores activos).
+    Neutral label shared with T3 to allow scheduling on either node group during
+    the transition. 'reserved=true' is NOT replicated (design decision: the
+    investigation found no active consumers).
   EOT
   type        = map(string)
   default = {
@@ -170,7 +171,7 @@ variable "common_labels" {
 }
 
 variable "tags" {
-  description = "Tags AWS aplicados a los node groups T2."
+  description = "AWS tags applied to the T2 node groups."
   type        = map(string)
   default = {
     "k8s"                 = "k8s"
