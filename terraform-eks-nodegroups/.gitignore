@@ -1,0 +1,39 @@
+# Terraform working directory and local state: never version.
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Saved plans and crash output may contain sensitive values.
+*.tfplan
+*.tfplan.*
+*.plan
+*.plan.json
+plan.out
+*.plan.out
+*.tfplan.out
+tfplan*
+crash.log
+crash.*.log
+*.log
+.terraform.tfstate.lock.info
+terraform.tfstate.d/
+
+# Local variable, override, CLI, and backend configuration.
+*.tfvars
+*.auto.tfvars
+*.tfvars.json
+targets/
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+*.tfbackend
+*.tfbackend.json
+backend-config*.json
+backend.hcl
+backend.*.hcl
+
+# Intentionally version README.md, *.tf, .terraform.lock.hcl, and sanitized
+# examples such as terraform.tfvars.example.
