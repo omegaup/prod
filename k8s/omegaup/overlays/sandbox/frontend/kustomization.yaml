@@ -1500,6 +1500,7 @@ resources:
             # TODO: Remove once we migrate to jammy.
             # TODO: Remove once we migrate to jammy.
             # TODO: Remove once we migrate to jammy.
+            # TODO: Remove once we migrate to jammy.
 patches:
 - patch: |-
     apiVersion: apps/v1
@@ -1592,12 +1593,12 @@ patches:
 
 images:
 - name: omegaup/ai-editorial-worker
-  newTag: b7d331200a05652f1119cb5c4917f37e0d5d3c31
+  newTag: 6b4edb355bd3044bf79c859606f0efdd12afb1f1
 - name: omegaup/frontend
-  newTag: b7d331200a05652f1119cb5c4917f37e0d5d3c31
+  newTag: 6b4edb355bd3044bf79c859606f0efdd12afb1f1
 - name: omegaup/frontend-sidecar
-  newTag: b7d331200a05652f1119cb5c4917f37e0d5d3c31
+  newTag: 6b4edb355bd3044bf79c859606f0efdd12afb1f1
 - name: omegaup/nginx
-  newTag: b7d331200a05652f1119cb5c4917f37e0d5d3c31
+  newTag: 6b4edb355bd3044bf79c859606f0efdd12afb1f1
 - name: omegaup/php
-  newTag: b7d331200a05652f1119cb5c4917f37e0d5d3c31
+  newTag: 6b4edb355bd3044bf79c859606f0efdd12afb1f1
