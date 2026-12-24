@@ -7,7 +7,7 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/version: 6b4edb355bd3044bf79c859606f0efdd12afb1f1
+        app.kubernetes.io/version: 798fa4edd2efe21931162a96c1acc7bb6392e4d3
     spec:
       # T2 canary: run the sandbox frontend on the T2-1b node. It uses
       # emptyDir only, so it is not pinned to a zone.
